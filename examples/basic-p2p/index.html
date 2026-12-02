@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Backyard Connect — Basic Core P2P (No Backend)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; border: 1px solid #334155; }
+    textarea, input, button { padding: 0.5rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    textarea { width: 100%; min-height: 75px; font-family: monospace; font-size: 0.8rem; margin-top: 0.5rem; }
+    button { background: #7c3aed; border-color: #7c3aed; cursor: pointer; font-weight: 600; margin-top: 0.5rem; }
+    pre { background: #020617; padding: 0.75rem; border-radius: 6px; overflow: auto; max-height: 180px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "zod": "/vendor/zod.js",
+        "@backyard-connect/protocol": "/vendor/protocol.js",
+        "@backyard-connect/core": "/vendor/core.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <h1>Backyard Connect — Standalone Core P2P</h1>
+  <p>Demonstrates <code>createPeer</code> with manual SDP/ICE copy-paste and zero backend.</p>
+
+  <div class="card">
+    <button id="btn-host">1. Start as Host (Create Offer)</button>
+    <button id="btn-guest">1. Start as Guest</button>
+    <div><textarea id="local-sdp" readonly placeholder="Local SDP + ICE bundle appears here..."></textarea></div>
+    <div><textarea id="remote-sdp" placeholder="Paste remote SDP + ICE bundle here..."></textarea></div>
+    <button id="btn-accept">2. Accept Remote Bundle</button>
+  </div>
+
+  <div class="card">
+    <input id="msg" placeholder="Message..." />
+    <button id="btn-send">Send</button>
+    <button id="btn-ping">Ping</button>
+    <pre id="log"></pre>
+  </div>
+
+  <script type="module">
+    import { createPeer } from '@backyard-connect/core';
+    let peer = null;
+    const gathered = [];
+    const log = (m) => { document.getElementById('log').textContent += `${m}\n`; };
+
+    function initPeer(role) {
+      peer = createPeer({ role });
+      peer.onIceCandidate((c) => {
+        gathered.push(c);
+        updateBundle();
+      });
+      peer.onStateChange((s) => log(`State: ${s}`));
+      peer.onMessage((d) => log(`Peer: ${typeof d === 'string' ? d : JSON.stringify(d)}`));
+    }
+
+    let lastDesc = null;
+    function updateBundle() {
+      if (!lastDesc) return;
+      document.getElementById('local-sdp').value = JSON.stringify({ desc: lastDesc, ice: gathered });
+    }
+
+    document.getElementById('btn-host').onclick = async () => {
+      initPeer('host');
+      lastDesc = await peer.createOffer();
+      updateBundle();
+    };
+
+    document.getElementById('btn-guest').onclick = () => {
+      initPeer('guest');
+      log('Guest ready. Paste Host bundle and click Accept.');
+    };
+
+    document.getElementById('btn-accept').onclick = async () => {
+      const { desc, ice } = JSON.parse(document.getElementById('remote-sdp').value);
+      if (desc.type === 'offer') {
+        lastDesc = await peer.acceptOffer(desc);
+        updateBundle();
+      } else {
+        await peer.acceptAnswer(desc);
+      }
+      for (const c of ice) await peer.addIceCandidate(c);
+    };
+
+    document.getElementById('btn-send').onclick = () => {
+      const v = document.getElementById('msg').value;
+      peer.send(v);
+      log(`You: ${v}`);
+    };
+
+    document.getElementById('btn-ping').onclick = async () => {
+      log(`RTT: ${await peer.ping()} ms`);
+    };
+  </script>
+</body>
+</html>

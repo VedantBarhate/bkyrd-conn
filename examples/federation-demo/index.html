@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Backyard Connect — Federation (__INSTANCE_NAME__)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; border: 1px solid #334155; }
+    input, button { padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem; }
+    button { background: #059669; border-color: #059669; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    pre { background: #020617; padding: 0.75rem; border-radius: 6px; overflow: auto; max-height: 220px; font-size: 0.85rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.5rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 999px; background: #334155; font-size: 0.8rem; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "zod": "/vendor/zod/index.js",
+        "@backyard-connect/protocol": "/vendor/protocol.js",
+        "@backyard-connect/core": "/vendor/core.js",
+        "@backyard-connect/federation": "/vendor/federation.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <h1>Backyard Connect — __INSTANCE_NAME__</h1>
+  <p>Personal federated deployment. Authenticate on your own instance; paste a Smart Room Code (<code>BYC1....</code>) to connect directly to another instance.</p>
+
+  <div class="card">
+    <h3>1. Create Room on This Instance</h3>
+    <div class="row">
+      <input id="passphrase" type="password" value="__DEFAULT_PASSPHRASE__" placeholder="Your instance passphrase" />
+      <button id="btn-create">Login &amp; Create Room</button>
+    </div>
+    <div class="row">
+      <span>Smart Room Code:</span>
+      <input id="created-code" readonly style="flex: 1" placeholder="BYC1...." onclick="this.select()" />
+      <button id="btn-copy" type="button">Copy</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>2. Join Remote Instance via Smart Room Code</h3>
+    <div class="row">
+      <input id="join-code" style="flex: 1" placeholder="Paste BYC1.... Smart Room Code from friend" />
+      <button id="btn-join">Join Room</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3. Direct WebRTC Session <span id="state-badge" class="badge">idle</span> <span id="ready-badge" class="badge">ready: false/false</span></h3>
+    <div class="row">
+      <button id="btn-ready" disabled>Toggle Ready</button>
+      <button id="btn-ping" disabled>Ping Peer</button>
+      <input id="msg-input" placeholder="Send P2P message..." style="flex: 1" />
+      <button id="btn-send" disabled>Send</button>
+    </div>
+    <pre id="log"></pre>
+  </div>
+
+  <script type="module">
+    import { createClient } from '@backyard-connect/federation';
+
+    const client = createClient({ appId: 'backyard-federation-demo', appVersion: '0.1.0' });
+    let session = null;
+    let localReady = false;
+
+    const logEl = document.getElementById('log');
+    const stateBadge = document.getElementById('state-badge');
+    const readyBadge = document.getElementById('ready-badge');
+    const btnReady = document.getElementById('btn-ready');
+    const btnPing = document.getElementById('btn-ping');
+    const btnSend = document.getElementById('btn-send');
+
+    function log(msg) {
+      logEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function wireSession(s) {
+      session = s;
+      s.onStateChange((state) => {
+        stateBadge.textContent = state;
+        log(`State -> ${state}`);
+        const open = state === 'connected' || state === 'ready';
+        btnReady.disabled = !open;
+        btnPing.disabled = !open;
+        btnSend.disabled = !open;
+      });
+      s.onReadinessChange((r) => {
+        readyBadge.textContent = `ready: ${r.localReady}/${r.remoteReady}`;
+        log(`Readiness -> local=${r.localReady}, remote=${r.remoteReady}, both=${r.bothReady}`);
+      });
+      s.onMessage((data) => {
+        log(`Peer: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
+      });
+      s.onError((err) => log(`Error [${err.code}]: ${err.message}`));
+    }
+
+    document.getElementById('btn-create').onclick = async () => {
+      try {
+        await client.login(document.getElementById('passphrase').value);
+        const created = await client.createRoom();
+        document.getElementById('created-code').value = created.code;
+        log(`Created federated room ${created.roomId}.`);
+        wireSession(created.session);
+      } catch (err) {
+        log(`Create failed: ${err.message}`);
+      }
+    };
+
+    document.getElementById('btn-copy').onclick = async () => {
+      const code = document.getElementById('created-code').value;
+      if (!code) return;
+      await navigator.clipboard.writeText(code);
+      log('Copied Smart Room Code to clipboard.');
+    };
+
+    document.getElementById('btn-join').onclick = async () => {
+      try {
+        const joined = await client.joinRoom(document.getElementById('join-code').value);
+        log(`Joined room ${joined.roomId} on ${joined.remoteOrigin}`);
+        wireSession(joined.session);
+      } catch (err) {
+        log(`Join failed: ${err.message}`);
+      }
+    };
+
+    btnReady.onclick = async () => {
+      localReady = !localReady;
+      await session.setReady(localReady);
+    };
+
+    btnPing.onclick = async () => {
+      const rtt = await session.ping();
+      log(`Ping RTT: ${rtt} ms`);
+    };
+
+    btnSend.onclick = () => {
+      const input = document.getElementById('msg-input');
+      if (!input.value) return;
+      session.send({ text: input.value, at: Date.now() });
+      log(`You: ${input.value}`);
+      input.value = '';
+    };
+  </script>
+</body>
+</html>

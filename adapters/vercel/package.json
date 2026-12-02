@@ -1,0 +1,26 @@
+{
+  "name": "@backyard-connect/adapter-vercel",
+  "version": "0.1.0",
+  "description": "Vercel / Web Fetch HTTP handler and Node HTTP listener adapter for Backyard Connect.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@backyard-connect/core": "workspace:*",
+    "@backyard-connect/protocol": "workspace:*",
+    "zod": "^3.24.1"
+  }
+}

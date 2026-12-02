@@ -1,0 +1,57 @@
+{
+  "name": "backyard-connect",
+  "version": "0.1.0",
+  "description": "Modular, self-hostable, application-agnostic peer-to-peer communication toolkit for private, real-time browser applications.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js",
+      "require": "./dist/core.cjs"
+    },
+    "./core/server": {
+      "types": "./dist/core-server.d.ts",
+      "import": "./dist/core-server.js",
+      "require": "./dist/core-server.cjs"
+    },
+    "./rooms": {
+      "types": "./dist/rooms.d.ts",
+      "import": "./dist/rooms.js",
+      "require": "./dist/rooms.cjs"
+    },
+    "./rooms/server": {
+      "types": "./dist/rooms-server.d.ts",
+      "import": "./dist/rooms-server.js",
+      "require": "./dist/rooms-server.cjs"
+    },
+    "./federation": {
+      "types": "./dist/federation.d.ts",
+      "import": "./dist/federation.js",
+      "require": "./dist/federation.cjs"
+    },
+    "./federation/server": {
+      "types": "./dist/federation-server.d.ts",
+      "import": "./dist/federation-server.js",
+      "require": "./dist/federation-server.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@backyard-connect/core": "workspace:*",
+    "@backyard-connect/federation": "workspace:*",
+    "@backyard-connect/protocol": "workspace:*",
+    "@backyard-connect/rooms": "workspace:*"
+  }
+}

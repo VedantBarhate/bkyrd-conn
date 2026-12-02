@@ -1,0 +1,18 @@
+{
+  "name": "backyard-template-rooms-vercel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@backyard-connect/adapter-memory": "workspace:*",
+    "@backyard-connect/adapter-redis": "workspace:*",
+    "backyard-connect": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.7.2"
+  }
+}
