@@ -4,6 +4,16 @@
 
 `backyard-connect` is a modular, self-hostable, application-agnostic peer-to-peer communication toolkit for private, real-time browser applications (2 online peers over WebRTC Data Channels).
 
+## Project Status — Experimental Prototype
+
+This repository is an experimental implementation of Backyard Connect, created to explore architectural approaches, networking mechanisms, federation, and SDK packaging.
+
+Active development continues in the official Backyard Connect repository:
+
+https://github.com/VedantBarhate/backyard-connect
+
+This repository is retained for historical and technical reference. It is not the official distribution of Backyard Connect and is not recommended for production use.
+
 ## Architecture at a Glance
 
 Developers choose **one** connection model at build time (end users never pick a networking mode):
@@ -38,3 +48,4 @@ pnpm demo:federation
 
 ## License
 MIT — see [LICENSE](./LICENSE).
+
